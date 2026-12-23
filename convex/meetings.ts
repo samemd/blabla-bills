@@ -3,7 +3,11 @@ import { MEETING_RETENTION_DAYS } from "../lib/legal";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 
-const DELETE_BATCH_SIZE = 500;
+const MAX_NAME_LENGTH = 200;
+
+// A mutation may read 16 MiB. A record can be 1 MiB and is read twice, by the
+// query and by the delete, so five always fit and none can stop the cleanup.
+const DELETE_BATCH_SIZE = 5;
 
 // Generate a random token for meeting control
 function generateToken(): string {
@@ -28,7 +32,7 @@ export const create = mutation({
     const now = Date.now();
 
     const id = await ctx.db.insert("meetings", {
-      name: args.name.trim() || "Untitled meeting",
+      name: args.name.trim().slice(0, MAX_NAME_LENGTH) || "Untitled meeting",
       participants: args.participants,
       currency: args.currency,
       hourlyWage: args.hourlyWage,
