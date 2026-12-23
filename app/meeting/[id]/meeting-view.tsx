@@ -16,7 +16,7 @@ interface MeetingViewProps {
 }
 
 export function MeetingView({ meetingId, token }: MeetingViewProps) {
-  const meeting = useQuery(api.meetings.get, { id: meetingId });
+  const meeting = useQuery(api.meetings.get, { id: meetingId, token });
 
   // Loading state
   if (meeting === undefined) {
@@ -51,9 +51,8 @@ export function MeetingView({ meetingId, token }: MeetingViewProps) {
     );
   }
 
-  // Check if the token matches - if so, user has control
-  const hasControl = token === meeting.controlToken;
-  const readonly = !hasControl;
+  const readonly = !meeting.hasControl;
+  const controlToken = meeting.hasControl ? token : undefined;
 
   if (meeting.status === "finished") {
     return (
@@ -68,6 +67,7 @@ export function MeetingView({ meetingId, token }: MeetingViewProps) {
         meetingStartedAt={meeting.startedAt}
         settingsHistory={meeting.settingsHistory}
         readonly={readonly}
+        controlToken={controlToken}
       />
     );
   }
@@ -85,7 +85,7 @@ export function MeetingView({ meetingId, token }: MeetingViewProps) {
       accumulatedCost={meeting.accumulatedCost ?? 0}
       costStartedAt={meeting.costStartedAt ?? meeting.startedAt}
       readonly={readonly}
-      controlToken={hasControl ? token : undefined}
+      controlToken={controlToken}
     />
   );
 }

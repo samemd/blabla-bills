@@ -1,5 +1,13 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { MEETING_RETENTION_DAYS } from "../lib/legal";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
+
+const MAX_NAME_LENGTH = 200;
+
+// A mutation may read 16 MiB. A record can be 1 MiB and is read twice, by the
+// query and by the delete, so five always fit and none can stop the cleanup.
+const DELETE_BATCH_SIZE = 5;
 
 // Generate a random token for meeting control
 function generateToken(): string {
@@ -24,7 +32,7 @@ export const create = mutation({
     const now = Date.now();
 
     const id = await ctx.db.insert("meetings", {
-      name: args.name.trim() || "Untitled meeting",
+      name: args.name.trim().slice(0, MAX_NAME_LENGTH) || "Untitled meeting",
       participants: args.participants,
       currency: args.currency,
       hourlyWage: args.hourlyWage,
@@ -48,7 +56,7 @@ export const create = mutation({
 });
 
 export const get = query({
-  args: { id: v.string() },
+  args: { id: v.string(), token: v.optional(v.string()) },
   handler: async (ctx, args) => {
     try {
       // Attempt to normalize the string to a Convex ID
@@ -56,7 +64,13 @@ export const get = query({
       if (!normalizedId) {
         return null;
       }
-      return await ctx.db.get(normalizedId);
+      const meeting = await ctx.db.get(normalizedId);
+      if (!meeting) {
+        return null;
+      }
+      // Anyone with the link can call this, so never return the control token
+      const { controlToken, ...publicMeeting } = meeting;
+      return { ...publicMeeting, hasControl: args.token === controlToken };
     } catch {
       return null;
     }
@@ -186,6 +200,26 @@ export const remove = mutation({
     await ctx.db.delete(args.id);
 
     return { success: true };
+  },
+});
+
+// Runs daily, see crons.ts
+export const deleteExpired = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - MEETING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    const expired = await ctx.db
+      .query("meetings")
+      .withIndex("by_creation_time", (q) => q.lt("_creationTime", cutoff))
+      .take(DELETE_BATCH_SIZE);
+
+    for (const meeting of expired) {
+      await ctx.db.delete(meeting._id);
+    }
+
+    if (expired.length === DELETE_BATCH_SIZE) {
+      await ctx.scheduler.runAfter(0, internal.meetings.deleteExpired, {});
+    }
   },
 });
 
