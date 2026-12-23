@@ -1,5 +1,6 @@
 "use client";
 
+import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { Milestone } from "@/components/milestone/milestone";
 import { Button } from "@/components/ui/button";
@@ -20,9 +21,11 @@ import {
   getShareableSummary,
   SettingsHistoryEntry,
 } from "@/lib/utils";
+import { useMutation } from "convex/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Copy, Link as LinkIcon, Share2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MeetingStats } from "./meeting-stats";
@@ -38,6 +41,7 @@ interface SummaryStepProps {
   meetingStartedAt: number;
   settingsHistory?: SettingsHistoryEntry[];
   readonly?: boolean;
+  controlToken?: string;
 }
 
 export function SummaryStep({
@@ -51,8 +55,12 @@ export function SummaryStep({
   meetingStartedAt,
   settingsHistory,
   readonly = false,
+  controlToken,
 }: SummaryStepProps) {
+  const router = useRouter();
+  const removeMeeting = useMutation(api.meetings.remove);
   const [showAllItems, setShowAllItems] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const eurRate = CURRENCIES.find((c) => c.code === currency)?.eurRate ?? 1;
 
@@ -95,6 +103,23 @@ export function SummaryStep({
       toast.success("Link copied to clipboard!");
     } catch {
       toast.error("Failed to copy link");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!controlToken) return;
+
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+
+    const result = await removeMeeting({ id: meetingId, token: controlToken });
+    if (result.success) {
+      toast.success("Meeting deleted");
+      router.push("/");
+    } else {
+      toast.error("Failed to delete meeting");
     }
   };
 
@@ -224,7 +249,16 @@ export function SummaryStep({
           </>
         )}
 
-        <div className="mt-8 flex justify-center gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {controlToken && (
+            <Button
+              variant={confirmDelete ? "destructive" : "outline"}
+              onClick={handleDelete}
+              onBlur={() => setConfirmDelete(false)}
+            >
+              {confirmDelete ? "Click again to delete" : "Delete meeting"}
+            </Button>
+          )}
           <Button variant="special" asChild>
             <Link href="/">
               {readonly ? "Track your own meeting" : "Track New Meeting"}

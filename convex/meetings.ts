@@ -48,7 +48,7 @@ export const create = mutation({
 });
 
 export const get = query({
-  args: { id: v.string() },
+  args: { id: v.string(), token: v.optional(v.string()) },
   handler: async (ctx, args) => {
     try {
       // Attempt to normalize the string to a Convex ID
@@ -56,7 +56,13 @@ export const get = query({
       if (!normalizedId) {
         return null;
       }
-      return await ctx.db.get(normalizedId);
+      const meeting = await ctx.db.get(normalizedId);
+      if (!meeting) {
+        return null;
+      }
+      // Anyone with the link can call this, so never return the control token
+      const { controlToken, ...publicMeeting } = meeting;
+      return { ...publicMeeting, hasControl: args.token === controlToken };
     } catch {
       return null;
     }
