@@ -1,5 +1,9 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { MEETING_RETENTION_DAYS } from "../lib/legal";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
+
+const DELETE_BATCH_SIZE = 500;
 
 // Generate a random token for meeting control
 function generateToken(): string {
@@ -192,6 +196,26 @@ export const remove = mutation({
     await ctx.db.delete(args.id);
 
     return { success: true };
+  },
+});
+
+// Runs daily, see crons.ts
+export const deleteExpired = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - MEETING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    const expired = await ctx.db
+      .query("meetings")
+      .withIndex("by_creation_time", (q) => q.lt("_creationTime", cutoff))
+      .take(DELETE_BATCH_SIZE);
+
+    for (const meeting of expired) {
+      await ctx.db.delete(meeting._id);
+    }
+
+    if (expired.length === DELETE_BATCH_SIZE) {
+      await ctx.scheduler.runAfter(0, internal.meetings.deleteExpired, {});
+    }
   },
 });
 
