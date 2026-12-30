@@ -22,53 +22,35 @@ import { CURRENCIES, CurrencyCode, formatCurrency } from "@/lib/currency";
 import { generateName } from "@/lib/name-generator";
 import { Separator } from "@/components/ui/separator";
 import { WandSparkles } from "lucide-react";
-import { useMutation } from "convex/react";
 import { useState } from "react";
-import { api } from "@/convex/_generated/api";
 
-export function SetupStep() {
-  const createMeeting = useMutation(api.meetings.create);
+export interface MeetingSettings {
+  name: string;
+  participants: number;
+  currency: CurrencyCode;
+  hourlyWage: number;
+}
 
+interface SetupStepProps {
+  onStart: (settings: MeetingSettings) => void;
+}
+
+export function SetupStep({ onStart }: SetupStepProps) {
   const [name, setName] = useState<string>("");
   const [participants, setParticipants] = useState<number>(5);
   const [currency, setCurrency] = useState<CurrencyCode>("CHF");
   const [hourlyWage, setHourlyWage] = useState<number>(150);
-  const [isLoading, setIsLoading] = useState(false);
 
   const symbol = CURRENCIES.find((c) => c.code === currency)?.symbol ?? "CHF";
 
-  async function handleStart() {
-    setIsLoading(true);
-
-    // Auto-generate name if empty
-    const meetingName = name.trim() || generateName();
-
-    // Create meeting in Convex
-    const { id, controlToken } = await createMeeting({
-      name: meetingName,
+  function handleStart() {
+    onStart({
+      // Auto-generate name if empty
+      name: name.trim() || generateName(),
       participants,
       currency,
       hourlyWage,
     });
-
-    // Show the meeting without a server round trip, see HomeView
-    window.history.pushState(null, "", `/meeting/${id}?token=${controlToken}`);
-    window.scrollTo(0, 0);
-  }
-
-  if (isLoading) {
-    return (
-      <div className="container w-full py-8 md:py-12">
-        <Card className="border-slate-200/70 bg-white/70 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/70">
-          <CardContent className="flex min-h-[494px] items-center justify-center p-6 md:p-8">
-            <div className="flex flex-col items-center gap-4">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-500" />
-              <p className="text-muted-foreground">Creating meeting...</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
   }
 
   return (
