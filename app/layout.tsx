@@ -1,9 +1,8 @@
 import { Analytics } from "@/components/analytics";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
-import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -11,14 +10,9 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "BlablaBills - The Cost of Endless Discussions",
-  description: "Make the hidden cost of endless discussions obvious",
+  title: "BlablaBills - What is this meeting costing you?",
+  description: "Adds up what everyone's time costs while you talk",
 };
 
 export default function RootLayout({
@@ -27,23 +21,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="en">
+      <body className={`${geistSans.variable} font-sans antialiased`}>
         <ConvexClientProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <div className="bg-gradient-to-b from-white via-slate-50 to-slate-100 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
-              {children}
-            </div>
-            <Analytics />
-            <Toaster />
-          </ThemeProvider>
+          {children}
+          <Analytics />
+          <Toaster />
         </ConvexClientProvider>
       </body>
     </html>

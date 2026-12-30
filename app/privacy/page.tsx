@@ -70,7 +70,6 @@ export default function PrivacyPage() {
             leave people&apos;s names out of the meeting name.
           </p>
           <p>
-            Your light or dark theme choice is saved in your browser.
             BlablaBills sets no cookies.
           </p>
         </Section>

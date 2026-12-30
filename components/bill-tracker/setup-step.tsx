@@ -2,10 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   InputBase,
   InputBaseAdornment,
+  InputBaseAdornmentButton,
   InputBaseControl,
   InputBaseInput,
 } from "@/components/ui/input-base";
@@ -21,8 +21,9 @@ import { Slider } from "@/components/ui/slider";
 import { CURRENCIES, CurrencyCode, formatCurrency } from "@/lib/currency";
 import { generateName } from "@/lib/name-generator";
 import { Separator } from "@/components/ui/separator";
-import { WandSparkles } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { useState } from "react";
+import { ParticipantsInput } from "./participants-input";
 
 export interface MeetingSettings {
   name: string;
@@ -58,17 +59,17 @@ export function SetupStep({ onStart }: SetupStepProps) {
       <section className="mb-10 mt-4">
         <div className="mx-auto text-center">
           <h1 className="text-4xl text-balance font-extrabold tracking-tight text-foreground md:text-5xl">
-            How much is this meeting really costing you?
+            How much is this meeting costing you?
           </h1>
           <p className="text-balance mt-4 text-lg text-muted-foreground">
-            BlablaBills makes the hidden cost of endless discussions obvious.
+            BlablaBills adds up what everyone&apos;s time costs while you talk.
           </p>
           <p className="text-balance text-lg text-muted-foreground">
-            Add participants, set an hourly wage, pick a currency, and start the
-            clock.
+            Enter how many people are there and what they earn per hour, then
+            start the clock.
           </p>
           <p className="text-balance mt-2 text-lg text-muted-foreground">
-            Watch the bill climb — and what you could&apos;ve bought instead.
+            You&apos;ll also see what you could have bought with the money.
           </p>
         </div>
       </section>
@@ -78,60 +79,34 @@ export function SetupStep({ onStart }: SetupStepProps) {
             {/* Meeting name */}
             <div className="space-y-3">
               <Label htmlFor="name">Meeting Name</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="name"
-                  placeholder="Enter meeting name"
-                  className="flex-1"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setName(generateName())}
-                  aria-label="Generate meeting name"
-                >
-                  <WandSparkles className="h-4 w-4" />
-                </Button>
-              </div>
+              <InputBase className="pr-1.5">
+                <InputBaseControl>
+                  <InputBaseInput
+                    id="name"
+                    placeholder="Enter meeting name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </InputBaseControl>
+                <InputBaseAdornment>
+                  <InputBaseAdornmentButton
+                    onClick={() => setName(generateName())}
+                    aria-label="Generate meeting name"
+                  >
+                    <Shuffle />
+                  </InputBaseAdornmentButton>
+                </InputBaseAdornment>
+              </InputBase>
             </div>
 
             {/* Participants */}
             <div className="space-y-3 lg:row-start-2">
               <Label htmlFor="participants">Participants</Label>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setParticipants(Math.max(1, participants - 1))}
-                  aria-label="Decrease participants"
-                >
-                  −
-                </Button>
-                <Input
-                  id="participants"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  value={participants}
-                  onChange={(e) =>
-                    setParticipants(Math.max(1, Number(e.target.value) || 1))
-                  }
-                  className="text-center"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setParticipants(participants + 1)}
-                  aria-label="Increase participants"
-                >
-                  +
-                </Button>
-              </div>
+              <ParticipantsInput
+                id="participants"
+                value={participants}
+                onChange={setParticipants}
+              />
               <p className="text-sm text-subtle">
                 Include everyone in the room or call.
               </p>
@@ -161,7 +136,7 @@ export function SetupStep({ onStart }: SetupStepProps) {
             </div>
           </div>
 
-          <Separator className="my-6 dark:bg-slate-800" />
+          <Separator className="my-6" />
 
           {/* Hourly wage */}
           <div className="grid gap-4">
@@ -210,7 +185,7 @@ export function SetupStep({ onStart }: SetupStepProps) {
           </div>
 
           <div className="mt-8 flex justify-center">
-            <Button size="lg" variant="special" onClick={handleStart}>
+            <Button size="lg" onClick={handleStart}>
               Start Tracking
             </Button>
           </div>

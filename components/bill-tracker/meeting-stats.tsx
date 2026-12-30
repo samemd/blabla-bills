@@ -172,9 +172,6 @@ export function MeetingStats({
               ).toFixed(1)}
             </span>
             person-days{hasVariation ? " (avg)" : ""}
-            {(finalElapsedSeconds * effectiveParticipants) / (8 * 3600) >= 1 ?
-              " 🤯"
-            : ""}
           </div>
         </div>
       </div>
