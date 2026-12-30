@@ -33,3 +33,17 @@ export function formatCurrency(
     maximumFractionDigits: maxFrac,
   }).format(value);
 }
+
+// Without the currency, for places that name it separately
+export function formatAmount(
+  value: number,
+  currency: CurrencyCode,
+  minFrac = 2,
+  maxFrac = 2,
+) {
+  const locale = CurrencyLocaleMap[currency] || "de-CH";
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(value);
+}

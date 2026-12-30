@@ -1,17 +1,18 @@
 "use client";
 
-import { CurrencyCode, formatCurrency } from "@/lib/currency";
-import {
-  calculateWeightedAverages,
-  formatDuration,
-  SettingsHistoryEntry,
-} from "@/lib/utils";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { CurrencyCode, formatAmount, formatCurrency } from "@/lib/currency";
+import {
+  calculateWeightedAverages,
+  formatDuration,
+  SettingsHistoryEntry,
+} from "@/lib/utils";
 import { Info } from "lucide-react";
+import { ReactNode } from "react";
 
 interface MeetingStatsProps {
   participants: number;
@@ -41,13 +42,17 @@ function SettingsHistoryTooltip({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button className="ml-1 inline-flex items-center text-muted-foreground hover:text-foreground">
-          <Info className="h-3.5 w-3.5" />
+        <button
+          type="button"
+          aria-label="Settings history"
+          className="inline-flex items-center text-muted-foreground hover:text-foreground"
+        >
+          <Info className="size-3.5" />
         </button>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="max-w-xs">
         <div className="space-y-1 text-left">
-          <div className="font-medium mb-2">Settings history</div>
+          <div className="mb-2 font-medium">Settings history</div>
           {settingsHistory.map((entry, index) => (
             <div key={index} className="text-xs">
               {formatTimeOffset(entry.timestamp, meetingStartedAt)} -{" "}
@@ -58,6 +63,28 @@ function SettingsHistoryTooltip({
         </div>
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+function SmallStat({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: string;
+  children?: ReactNode; // shown after the label
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-6 py-4 sm:block sm:py-5 md:px-8">
+      <div className="flex items-center gap-1.5 text-muted-foreground-accent sm:text-sm">
+        {label}
+        {children}
+      </div>
+      <p className="text-2xl font-extrabold tracking-tight tabular-nums sm:mt-1 sm:text-3xl">
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -74,107 +101,44 @@ export function MeetingStats({
       calculateWeightedAverages(
         settingsHistory,
         meetingStartedAt,
-        finalElapsedSeconds
+        finalElapsedSeconds,
       )
     : null;
 
-  const hasVariation = averages?.hasVariation ?? false;
-  const displayParticipants =
-    hasVariation ? averages!.avgParticipants : participants;
-  const displayHourlyWage = hasVariation ? averages!.avgHourlyWage : hourlyWage;
+  const changed = averages?.hasVariation ?? false;
+  const averageParticipants =
+    changed ? averages!.avgParticipants : participants;
+  const averageWage = changed ? averages!.avgHourlyWage : hourlyWage;
+  const suffix = changed ? " (avg)" : "";
 
-  // For time investment calculation, use weighted average participants
-  const effectiveParticipants =
-    hasVariation ? averages!.avgParticipants : participants;
+  const history = changed && settingsHistory && (
+    <SettingsHistoryTooltip
+      settingsHistory={settingsHistory}
+      meetingStartedAt={meetingStartedAt}
+      currency={currency}
+    />
+  );
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 justify-items-center">
-      <div className="text-center sm:text-start">
-        <h3 className="font-semibold text-foreground">Meeting Details</h3>
-        <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-          <div className="flex items-center justify-center sm:justify-start">
-            {hasVariation && settingsHistory ?
-              <>
-                ~
-                <span className="text-muted-foreground-accent mr-1">
-                  {displayParticipants.toFixed(1)}
-                </span>
-                participants (avg)
-                <SettingsHistoryTooltip
-                  settingsHistory={settingsHistory}
-                  meetingStartedAt={meetingStartedAt}
-                  currency={currency}
-                />
-              </>
-            : <>
-                <span className="text-muted-foreground-accent mr-1">
-                  {participants}
-                </span>{" "}
-                participants
-              </>
-            }
-          </div>
-          <div className="flex items-center justify-center sm:justify-start">
-            {hasVariation && settingsHistory ?
-              <>
-                <span className="text-muted-foreground-accent mr-1">
-                  {formatCurrency(displayHourlyWage, currency, 0, 0)}
-                </span>
-                hourly rate (avg)
-                <SettingsHistoryTooltip
-                  settingsHistory={settingsHistory}
-                  meetingStartedAt={meetingStartedAt}
-                  currency={currency}
-                />
-              </>
-            : <>
-                <span className="text-muted-foreground-accent mr-1">
-                  {formatCurrency(hourlyWage, currency, 0, 0)}
-                </span>
-                average hourly rate
-              </>
-            }
-          </div>
-          <div>
-            <span className="text-muted-foreground-accent mr-1">
-              {formatCurrency(
-                (displayParticipants * displayHourlyWage) / 60,
-                currency
-              )}
-            </span>
-            cost per minute{hasVariation ? " (avg)" : ""}
-          </div>
-        </div>
-      </div>
-
-      <div className="text-center sm:text-start">
-        <h3 className="font-semibold text-foreground">Time Investment</h3>
-        <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-          <div>
-            <span className="text-muted-foreground-accent mr-1">
-              {((finalElapsedSeconds * effectiveParticipants) / 60).toFixed(1)}
-            </span>
-            total person-minutes{hasVariation ? " (avg)" : ""}
-          </div>
-          <div>
-            <span className="text-muted-foreground-accent mr-1">
-              {((finalElapsedSeconds * effectiveParticipants) / 3600).toFixed(
-                1
-              )}
-            </span>
-            total person-hours{hasVariation ? " (avg)" : ""}
-          </div>
-          <div>
-            <span className="text-muted-foreground-accent mr-1">
-              {(
-                (finalElapsedSeconds * effectiveParticipants) /
-                (8 * 3600)
-              ).toFixed(1)}
-            </span>
-            person-days{hasVariation ? " (avg)" : ""}
-          </div>
-        </div>
-      </div>
+    <div className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <SmallStat
+        label={`Participants${suffix}`}
+        value={
+          changed ? `~${averageParticipants.toFixed(1)}` : `${participants}`
+        }
+      >
+        {history}
+      </SmallStat>
+      <SmallStat
+        label={`Hourly rate${suffix}`}
+        value={formatAmount(averageWage, currency, 0, 0)}
+      >
+        {history}
+      </SmallStat>
+      <SmallStat
+        label={`Person-hours${suffix}`}
+        value={((finalElapsedSeconds * averageParticipants) / 3600).toFixed(1)}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { Milestone } from "@/components/milestone/milestone";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { CurrencyCode } from "@/lib/currency";
 import { ThingInCurrency } from "@/lib/things";
 import { cn } from "@/lib/utils";
@@ -18,18 +19,19 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 const COLLAPSED_COUNT = 6;
 const COLLAPSED_COUNT_MOBILE = 3;
 
-// Lines a card's emoji up with the one in the "Next item" card
-const CARD_INSET = 17;
+const GRID = "grid grid-cols-1 md:grid-cols-3";
 
 const SLIDE = { duration: 0.5, ease: [0.3, 0, 0.2, 1] as const };
 
 type MilestonesProps = {
+  title: string;
   things: ThingInCurrency[]; // cheapest first
   currency: CurrencyCode;
-  nextItemRef: RefObject<HTMLDivElement | null>;
+  nextItemRef?: RefObject<HTMLDivElement | null>;
 };
 
 export function MilestoneList({
+  title,
   things,
   currency,
   nextItemRef,
@@ -41,12 +43,12 @@ export function MilestoneList({
   const [slideFrom, setSlideFrom] = useState({ x: 0, y: 0 });
 
   // Track the grid's height so new rows and "Show all" ease open, and where the
-  // "Next item" card sits, so an unlocked item can slide over from there
+  // "Next item" row sits, so an unlocked item can slide over from there
   useEffect(() => {
     const content = contentRef.current;
     if (!content) return;
 
-    const nextItem = nextItemRef.current;
+    const nextItem = nextItemRef?.current;
 
     const observer = new ResizeObserver(() => {
       setHeight(content.offsetHeight);
@@ -56,8 +58,8 @@ export function MilestoneList({
       const from = nextItem.getBoundingClientRect();
       const to = content.getBoundingClientRect();
       setSlideFrom({
-        x: from.left - to.left - CARD_INSET,
-        y: from.top - to.top - CARD_INSET,
+        x: from.left - to.left,
+        y: from.top - to.top,
       });
     });
     observer.observe(content);
@@ -69,12 +71,19 @@ export function MilestoneList({
   const visibleThings =
     showAll ? newestFirst : newestFirst.slice(0, COLLAPSED_COUNT);
 
+  // Whole rows of three, so the lines run across the card on desktop
+  const lineCount = Math.ceil(visibleThings.length / 3) * 3;
+
+  const hiddenOnMobile = (index: number) =>
+    !showAll && index >= COLLAPSED_COUNT_MOBILE && "max-md:hidden";
+
   return (
-    <div className="mt-8">
-      <div className="mb-2 flex min-h-8 items-center justify-between">
-        <div className="text-sm font-medium text-muted-foreground">
-          You could have bought
-        </div>
+    <Card className="gap-0 py-0">
+      <div className="flex min-h-16 items-center justify-between gap-3 px-6 py-3 md:px-8">
+        <h2 className="font-medium text-muted-foreground-accent">{title}</h2>
+        {things.length === 0 && (
+          <p className="text-muted-foreground">Nothing yet</p>
+        )}
         {things.length > COLLAPSED_COUNT_MOBILE && (
           <Button
             variant="ghost"
@@ -99,10 +108,20 @@ export function MilestoneList({
         className="[clip-path:inset(-100vh_-100vw_0)] transition-[height] duration-300 ease-out motion-reduce:transition-none"
         style={{ height }}
       >
-        <div
-          ref={contentRef}
-          className="relative grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
-        >
+        <div ref={contentRef} className={cn("relative", GRID)}>
+          {/* The lines stay in place while the items move over them */}
+          <div aria-hidden className={cn("absolute inset-0", GRID)}>
+            {Array.from({ length: lineCount }, (_, index) => (
+              <div
+                key={index}
+                className={cn(
+                  "h-[calc(4.5rem+1px)] border-t md:h-[calc(5.5rem+1px)] md:not-nth-[3n]:border-r",
+                  index >= visibleThings.length && "max-md:hidden",
+                  hiddenOnMobile(index),
+                )}
+              />
+            ))}
+          </div>
           <MotionConfig
             reducedMotion="user"
             transition={{ duration: 0.35, ease: "easeOut" }}
@@ -121,20 +140,26 @@ export function MilestoneList({
                   animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={index === 0 ? SLIDE : undefined}
-                  className={cn({
+                  className={cn(
+                    "mt-px rounded-xl bg-card md:mr-px",
                     // It crosses the meeting buttons on its way, so let clicks through
-                    "pointer-events-none z-10": index === 0,
-                    "max-md:hidden":
-                      !showAll && index >= COLLAPSED_COUNT_MOBILE,
-                  })}
+                    index === 0 && "pointer-events-none z-10",
+                    hiddenOnMobile(index),
+                  )}
                 >
-                  <Milestone thing={t} currency={currency} />
+                  <Milestone
+                    thing={t}
+                    currency={currency}
+                    className={cn("pr-4 md:pr-4", {
+                      "md:pl-5": index % 3 !== 0,
+                    })}
+                  />
                 </motion.div>
               ))}
             </AnimatePresence>
           </MotionConfig>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

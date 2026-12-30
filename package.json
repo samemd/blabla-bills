@@ -9,15 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@radix-ui/primitive": "^1.2.6",
-    "@radix-ui/react-compose-refs": "1.1.7",
     "@radix-ui/react-dropdown-menu": "^2.3.3",
     "@radix-ui/react-label": "^2.1.23",
-    "@radix-ui/react-primitive": "^2.2.6",
     "@radix-ui/react-progress": "^1.2.7",
     "@radix-ui/react-select": "^2.5.3",
-    "@radix-ui/react-separator": "^1.2.6",
-    "@radix-ui/react-slider": "^1.7.3",
     "@radix-ui/react-slot": "^1.5.6",
     "@radix-ui/react-tooltip": "^1.5.3",
     "@vercel/analytics": "^2.0.1",
@@ -35,7 +30,6 @@
     "unique-names-generator": "^4.7.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",

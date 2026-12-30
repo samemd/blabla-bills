@@ -5,6 +5,10 @@ import { Id } from "@/convex/_generated/dataModel";
 import { CurrencyCode } from "@/lib/currency";
 import { useQuery } from "convex/react";
 import Link from "next/link";
+import {
+  MeetingCard,
+  MeetingCardFooter,
+} from "@/components/bill-tracker/meeting-card";
 import { MeetingSettings } from "@/components/bill-tracker/setup-step";
 import { SummaryStep } from "@/components/bill-tracker/summary-step";
 import { TrackingStep } from "@/components/bill-tracker/tracking-step";
@@ -54,7 +58,7 @@ export function MeetingView({
   if (meeting === undefined || !meetingId) {
     return (
       <Card>
-        <CardContent className="flex min-h-[494px] items-center justify-center px-6 md:px-8">
+        <CardContent className="flex min-h-[512px] items-center justify-center px-6 md:px-8">
           <div className="flex flex-col items-center gap-4">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
             <p className="text-muted-foreground">Loading meeting...</p>
@@ -67,19 +71,21 @@ export function MeetingView({
   // Meeting not found
   if (meeting === null) {
     return (
-      <Card>
-        <CardContent className="flex min-h-[400px] flex-col items-center justify-center gap-4 px-6 md:px-8">
-          <h2 className="text-2xl font-bold text-foreground">
+      <MeetingCard>
+        <div className="px-6 py-10 md:px-8">
+          <h1 className="text-4xl font-extrabold tracking-tighter text-balance sm:text-5xl">
             Meeting not found
-          </h2>
-          <p className="text-muted-foreground mb-4">
+          </h1>
+          <p className="mt-3 text-muted-foreground">
             This meeting may have been deleted or the link is invalid.
           </p>
-          <Button asChild>
+        </div>
+        <MeetingCardFooter>
+          <Button size="lg" className="sm:ml-auto" asChild>
             <Link href="/">Track your own meeting</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </MeetingCardFooter>
+      </MeetingCard>
     );
   }
 
