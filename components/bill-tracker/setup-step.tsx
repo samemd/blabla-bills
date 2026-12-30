@@ -1,15 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  InputBase,
-  InputBaseAdornment,
-  InputBaseAdornmentButton,
-  InputBaseControl,
-  InputBaseInput,
-} from "@/components/ui/input-base";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -17,13 +8,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { CURRENCIES, CurrencyCode, formatCurrency } from "@/lib/currency";
 import { generateName } from "@/lib/name-generator";
-import { Separator } from "@/components/ui/separator";
 import { Shuffle } from "lucide-react";
 import { useState } from "react";
-import { ParticipantsInput } from "./participants-input";
+import { BigNumberField } from "./big-number-field";
+import {
+  MeetingCard,
+  MeetingCardCells,
+  MeetingCardFooter,
+} from "./meeting-card";
 
 export interface MeetingSettings {
   name: string;
@@ -41,8 +35,6 @@ export function SetupStep({ onStart }: SetupStepProps) {
   const [participants, setParticipants] = useState<number>(5);
   const [currency, setCurrency] = useState<CurrencyCode>("CHF");
   const [hourlyWage, setHourlyWage] = useState<number>(150);
-
-  const symbol = CURRENCIES.find((c) => c.code === currency)?.symbol ?? "CHF";
 
   function handleStart() {
     onStart({
@@ -73,124 +65,71 @@ export function SetupStep({ onStart }: SetupStepProps) {
           </p>
         </div>
       </section>
-      <Card>
-        <CardContent className="p-6 md:p-8">
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Meeting name */}
-            <div className="space-y-3">
-              <Label htmlFor="name">Meeting Name</Label>
-              <InputBase className="pr-1.5">
-                <InputBaseControl>
-                  <InputBaseInput
-                    id="name"
-                    placeholder="Enter meeting name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </InputBaseControl>
-                <InputBaseAdornment>
-                  <InputBaseAdornmentButton
-                    onClick={() => setName(generateName())}
-                    aria-label="Generate meeting name"
-                  >
-                    <Shuffle />
-                  </InputBaseAdornmentButton>
-                </InputBaseAdornment>
-              </InputBase>
-            </div>
+      <MeetingCard>
+        <div className="flex items-center gap-2 py-4 pr-4 pl-6 inset-ring-ring has-[input:focus]:inset-ring-2 md:pr-6 md:pl-8">
+          <input
+            aria-label="Meeting name"
+            placeholder="Meeting name (optional)"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="h-10 min-w-0 flex-1 rounded-none bg-transparent text-xl font-bold tracking-tight outline-none placeholder:font-medium placeholder:text-muted-foreground"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setName(generateName())}
+            aria-label="Generate meeting name"
+          >
+            <Shuffle />
+          </Button>
+        </div>
 
-            {/* Participants */}
-            <div className="space-y-3 lg:row-start-2">
-              <Label htmlFor="participants">Participants</Label>
-              <ParticipantsInput
-                id="participants"
-                value={participants}
-                onChange={setParticipants}
-              />
-              <p className="text-sm text-subtle">
-                Include everyone in the room or call.
-              </p>
-            </div>
+        <MeetingCardCells>
+          <BigNumberField
+            id="participants"
+            label="People"
+            value={participants}
+            min={1}
+            step={1}
+            integer
+            onChange={setParticipants}
+          />
+          <BigNumberField
+            id="wage"
+            label="Average hourly wage"
+            value={hourlyWage}
+            min={0}
+            step={10}
+            onChange={setHourlyWage}
+          >
+            <Select
+              value={currency}
+              onValueChange={(val) => setCurrency(val as CurrencyCode)}
+            >
+              <SelectTrigger size="sm" aria-label="Currency">
+                <SelectValue>{currency}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end">
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </BigNumberField>
+        </MeetingCardCells>
 
-            {/* Currency */}
-            <div className="space-y-3 lg:row-start-2">
-              <Label>Currency</Label>
-              <Select
-                value={currency}
-                onValueChange={(val) => setCurrency(val as CurrencyCode)}
-              >
-                <SelectTrigger className="w-full" aria-label="Currency">
-                  <SelectValue placeholder="Select currency" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c.code} value={c.code}>
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-sm text-subtle">
-                Display currency for wages and totals.
-              </p>
-            </div>
-          </div>
-
-          <Separator className="my-6" />
-
-          {/* Hourly wage */}
-          <div className="grid gap-4">
-            <div className="flex items-end justify-between gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="wage">Average hourly wage per person</Label>
-                <p className="text-sm text-subtle">
-                  A rough average is enough.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <InputBase>
-                  <InputBaseAdornment>{symbol}</InputBaseAdornment>
-                  <InputBaseControl>
-                    <InputBaseInput
-                      id="wage"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="1"
-                      max={300}
-                      value={hourlyWage}
-                      onChange={(e) =>
-                        setHourlyWage(Math.max(0, +e.target.value || 0))
-                      }
-                      className="w-20 text-end"
-                    />
-                  </InputBaseControl>
-                </InputBase>
-              </div>
-            </div>
-            <Slider
-              value={[hourlyWage]}
-              min={0}
-              max={300}
-              step={1}
-              onValueChange={([v]) => setHourlyWage(v)}
-              aria-label="Hourly wage slider"
-              className="pt-2"
-            />
-            <div className="flex justify-between text-xs text-subtle">
-              <span>0</span>
-              <span>{formatCurrency(150, currency, 0, 0)} (typical)</span>
-              <span>{formatCurrency(300, currency, 0, 0)}</span>
-            </div>
-          </div>
-
-          <div className="mt-8 flex justify-center">
-            <Button size="lg" onClick={handleStart}>
-              Start Tracking
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <MeetingCardFooter>
+          <p className="tabular-nums text-muted-foreground-accent">
+            {formatCurrency((participants * hourlyWage) / 60, currency)} per
+            minute
+          </p>
+          <Button size="lg" onClick={handleStart}>
+            Start tracking
+          </Button>
+        </MeetingCardFooter>
+      </MeetingCard>
     </>
   );
 }

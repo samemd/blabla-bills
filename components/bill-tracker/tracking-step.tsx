@@ -5,17 +5,25 @@ import { Id } from "@/convex/_generated/dataModel";
 import { MilestoneList } from "@/components/milestone/milestone-list";
 import { NextMilestone } from "@/components/milestone/next-milestone";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { CURRENCIES, CurrencyCode } from "@/lib/currency";
+import { useAnimatedNumber } from "@/hooks/use-animated-number";
+import { CURRENCIES, CurrencyCode, formatCurrency } from "@/lib/currency";
 import { ThingInCurrency, THINGS } from "@/lib/things";
-import { getShareableLink } from "@/lib/utils";
+import { cn, formatDuration, getShareableLink } from "@/lib/utils";
 import { useMutation } from "convex/react";
-import { Share2 } from "lucide-react";
+import { Settings, Share2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { LiveTotal } from "./live-total";
-import { MeetingSettingsDropdown } from "./meeting-settings-dropdown";
+import {
+  MeetingCard,
+  MeetingCardCells,
+  MeetingCardFooter,
+  MeetingCardTitle,
+  Stat,
+  Total,
+} from "./meeting-card";
+import { MeetingSettingsDialog } from "./meeting-settings-dialog";
 
 interface TrackingStepProps {
   name: string;
@@ -48,6 +56,8 @@ export function TrackingStep({
 }: TrackingStepProps) {
   const router = useRouter();
   const nextItemRef = useRef<HTMLDivElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmStop, setConfirmStop] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   // Convex mutations
@@ -99,6 +109,8 @@ export function TrackingStep({
     hourlyWage,
   ]);
 
+  const animatedTotal = useAnimatedNumber(rawTotal, 0.85);
+
   const eurRate = CURRENCIES.find((c) => c.code === currency)?.eurRate ?? 1;
 
   const thingsInCurrency: ThingInCurrency[] = useMemo(() => {
@@ -143,6 +155,11 @@ export function TrackingStep({
   const handleStop = async () => {
     if (!controlToken) return;
 
+    if (!confirmStop) {
+      setConfirmStop(true);
+      return;
+    }
+
     const result = await removeMeeting({ id: meetingId, token: controlToken });
     if (result.success) {
       router.push("/");
@@ -161,57 +178,104 @@ export function TrackingStep({
   };
 
   return (
-    <Card>
-      <CardContent className="p-6 md:p-8">
-        <div className="relative mb-6 flex items-start justify-center">
-          <div className="flex min-w-0 flex-col items-center px-10 text-center">
-            <p className="mb-1 text-sm text-muted-foreground">
-              {status === "tracking" ? "Meeting in progress" : "Meeting paused"}
-            </p>
-            <h1 className="max-w-full text-2xl font-bold break-words text-foreground">{name}</h1>
-          </div>
+    <div className="space-y-4">
+      <MeetingCard>
+        <MeetingCardTitle title={name}>
           {!readonly && (
-            <div className="absolute -right-2 top-0 flex items-center gap-2">
+            <>
               <Button
                 variant="ghost"
-                size="iconSm"
+                size="icon"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Meeting settings"
+              >
+                <Settings />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={handleCopyLink}
                 aria-label="Copy link"
               >
-                <Share2 className="h-4 w-4" />
+                <Share2 />
               </Button>
-            </div>
+            </>
           )}
-        </div>
+        </MeetingCardTitle>
 
-        <div className="grid gap-6 md:grid-cols-[1.65fr_1fr]">
-          <LiveTotal
-            participants={participants}
-            currency={currency}
-            hourlyWage={hourlyWage}
-            elapsedSeconds={elapsedSeconds}
-            total={rawTotal}
-            readonly={readonly}
-            meetingId={meetingId}
-            controlToken={controlToken}
-            status={status}
-            onPauseResume={handlePauseResume}
-            onStop={handleStop}
-            onFinish={handleFinish}
-          />
+        <Total
+          label="Running total"
+          detail={
+            status === "tracking" ? "Meeting in progress" : "Meeting paused"
+          }
+          value={formatCurrency(animatedTotal, currency)}
+          length={formatCurrency(rawTotal, currency).length}
+          dimmed={status === "paused"}
+        />
+
+        <MeetingCardCells>
+          <Stat label="Time elapsed" value={formatDuration(elapsedSeconds)} />
           <NextMilestone
             things={thingsInCurrency}
             total={rawTotal}
             currency={currency}
             itemRef={nextItemRef}
           />
-        </div>
-        <MilestoneList
-          things={unlockedThings}
+        </MeetingCardCells>
+
+        <MeetingCardFooter>
+          {readonly ?
+            <>
+              <p className="text-muted-foreground-accent">
+                {participants} participants ×{" "}
+                {formatCurrency(hourlyWage, currency, 0, 0)}/h
+              </p>
+              <Button variant="outline" size="lg" asChild>
+                <Link href="/">Track your own meeting</Link>
+              </Button>
+            </>
+          : <>
+              <Button
+                variant={confirmStop ? "confirm" : "ghost"}
+                size="lg"
+                className={cn("max-sm:order-last", {
+                  "sm:-ml-6": !confirmStop, // lines the label up with the text above
+                })}
+                onClick={handleStop}
+                onBlur={() => setConfirmStop(false)}
+              >
+                {confirmStop ? "Click again to reset" : "Stop & reset"}
+              </Button>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <Button variant="outline" size="lg" onClick={handlePauseResume}>
+                  {status === "tracking" ? "Pause" : "Resume"}
+                </Button>
+                <Button size="lg" onClick={handleFinish}>
+                  Finish
+                </Button>
+              </div>
+            </>
+          }
+        </MeetingCardFooter>
+      </MeetingCard>
+
+      <MilestoneList
+        title="You could have bought"
+        things={unlockedThings}
+        currency={currency}
+        nextItemRef={nextItemRef}
+      />
+
+      {settingsOpen && controlToken && (
+        <MeetingSettingsDialog
+          meetingId={meetingId}
+          controlToken={controlToken}
+          participants={participants}
+          hourlyWage={hourlyWage}
           currency={currency}
-          nextItemRef={nextItemRef}
+          onClose={() => setSettingsOpen(false)}
         />
-      </CardContent>
-    </Card>
+      )}
+    </div>
   );
 }
