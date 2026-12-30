@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   InputBase,
   InputBaseAdornment,
@@ -24,6 +23,7 @@ import { useMutation } from "convex/react";
 import { Settings } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ParticipantsInput } from "./participants-input";
 
 interface MeetingSettingsDropdownProps {
   meetingId: Id<"meetings">;
@@ -85,7 +85,7 @@ export function MeetingSettingsDropdown({
   return (
     <DropdownMenu open={open} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="iconSm" aria-label="Meeting settings">
+        <Button variant="ghost" size="iconSm" aria-label="Meeting settings">
           <Settings className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -97,41 +97,11 @@ export function MeetingSettingsDropdown({
         {/* Participants */}
         <div className="space-y-2">
           <Label htmlFor="settings-participants">Participants</Label>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() =>
-                setLocalParticipants(Math.max(1, localParticipants - 1))
-              }
-              aria-label="Decrease participants"
-            >
-              -
-            </Button>
-            <Input
-              id="settings-participants"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={localParticipants}
-              onChange={(e) =>
-                setLocalParticipants(Math.max(1, Number(e.target.value) || 1))
-              }
-              className="h-8 text-center"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() => setLocalParticipants(localParticipants + 1)}
-              aria-label="Increase participants"
-            >
-              +
-            </Button>
-          </div>
+          <ParticipantsInput
+            id="settings-participants"
+            value={localParticipants}
+            onChange={setLocalParticipants}
+          />
         </div>
 
         <DropdownMenuSeparator className="my-4" />

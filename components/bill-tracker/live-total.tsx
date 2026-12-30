@@ -4,8 +4,10 @@
 import { Button } from "@/components/ui/button";
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import { CurrencyCode, formatCurrency } from "@/lib/currency";
+import { cn, formatDuration } from "@/lib/utils";
 import { MeetingSettingsDropdown } from "./meeting-settings-dropdown";
 import type { Id } from "@/convex/_generated/dataModel";
+import { useState } from "react";
 
 interface LiveTotalProps {
   participants: number;
@@ -37,11 +39,11 @@ export function LiveTotal({
   onStop,
   onFinish,
 }: LiveTotalProps) {
+  const [confirmStop, setConfirmStop] = useState(false);
   const animatedTotal = useAnimatedNumber(total, 0.85);
 
   return (
-    <div className="relative overflow-hidden rounded-lg border bg-white/60 p-6 dark:border-slate-800 dark:bg-slate-900/60">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(600px_200px_at_50%_-20%,rgba(59,130,246,0.15),transparent)] dark:bg-[radial-gradient(600px_200px_at_50%_-20%,rgba(59,130,246,0.25),transparent)]" />
+    <div className="relative overflow-hidden rounded-lg border p-6">
       <div className="flex items-center justify-between">
         <div className="text-sm font-medium text-muted-foreground">
           Running total
@@ -49,7 +51,7 @@ export function LiveTotal({
       </div>
 
       {!readonly && meetingId && controlToken && (
-        <div className="absolute right-4 top-4">
+        <div className="absolute right-4 top-4.5">
           <MeetingSettingsDropdown
             meetingId={meetingId}
             controlToken={controlToken}
@@ -60,7 +62,16 @@ export function LiveTotal({
         </div>
       )}
 
-      <div className="tabular-nums mt-4 text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
+      <div
+        className={cn(
+          "mt-4 text-3xl font-extrabold tracking-tight tabular-nums text-foreground sm:text-4xl",
+          {
+            "text-4xl sm:text-5xl":
+              formatCurrency(total, currency).length <= 10,
+            "opacity-60": status === "paused",
+          }
+        )}
+      >
         {formatCurrency(animatedTotal, currency)}
       </div>
 
@@ -69,23 +80,24 @@ export function LiveTotal({
         {formatCurrency(hourlyWage, currency, 0, 0)}/h
       </p>
 
-      <div className="mt-4 flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
-          {Math.floor(elapsedSeconds / 60)
-            .toString()
-            .padStart(2, "0")}
-          :{(elapsedSeconds % 60).toString().padStart(2, "0")}
-        </span>
-        <span>elapsed</span>
-      </div>
+      <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+        {formatDuration(elapsedSeconds)} elapsed
+      </p>
 
       {!readonly && (
-        <div className="mt-6 grid gap-3 sm:flex">
-          <Button variant="secondary" onClick={onPauseResume}>
-            {status === "tracking" ? "Pause" : "Resume"}
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row">
+          <Button
+            variant={confirmStop ? "confirm" : "ghost"}
+            className={cn("sm:mr-auto", {
+              "sm:-ml-4": !confirmStop, // lines the label up with the text above
+            })}
+            onClick={() => (confirmStop ? onStop?.() : setConfirmStop(true))}
+            onBlur={() => setConfirmStop(false)}
+          >
+            {confirmStop ? "Click again to reset" : "Stop & reset"}
           </Button>
-          <Button variant="destructive" onClick={onStop}>
-            Stop & reset
+          <Button variant="outline" onClick={onPauseResume}>
+            {status === "tracking" ? "Pause" : "Resume"}
           </Button>
           <Button onClick={onFinish}>Finish</Button>
         </div>

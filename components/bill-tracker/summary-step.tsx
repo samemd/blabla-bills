@@ -91,7 +91,7 @@ export function SummaryStep({
           settingsHistory,
         })
       );
-      toast.success("Copied to clipboard!");
+      toast.success("Copied to clipboard");
     } catch {
       toast.error("Failed to copy");
     }
@@ -100,7 +100,7 @@ export function SummaryStep({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(getShareableLink(meetingId));
-      toast.success("Link copied to clipboard!");
+      toast.success("Link copied to clipboard");
     } catch {
       toast.error("Failed to copy link");
     }
@@ -127,15 +127,20 @@ export function SummaryStep({
     <Card>
       <CardContent className="p-6 md:p-8">
         <div className="flex items-start justify-between">
-          <div className="flex-1 text-center">
-            <h2 className="text-3xl font-bold text-foreground">{name}</h2>
+          <div className="min-w-0 flex-1 text-center">
+            <h2 className="text-3xl font-bold break-words text-foreground">{name}</h2>
             <p className="mt-2 text-muted-foreground">
               Here&apos;s what this meeting cost your organization
             </p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="iconSm" className="shrink-0">
+              <Button
+                variant="ghost"
+                size="iconSm"
+                className="-mr-2 shrink-0"
+                aria-label="Share"
+              >
                 <Share2 className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -154,21 +159,21 @@ export function SummaryStep({
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           <div className="text-center">
-            <div className="text-4xl font-bold text-foreground">
+            <div className="text-3xl font-bold whitespace-nowrap tabular-nums text-foreground">
               {formatCurrency(costPerMinute, currency)}
             </div>
             <p className="text-sm text-muted-foreground">Cost per minute</p>
           </div>
 
           <div className="text-center">
-            <div className="text-4xl font-bold text-foreground">
+            <div className="text-3xl font-bold whitespace-nowrap tabular-nums text-foreground">
               {formatDuration(finalElapsedSeconds)}
             </div>
             <p className="text-sm text-muted-foreground">Time wasted</p>
           </div>
 
           <div className="text-center">
-            <div className="text-4xl font-bold text-foreground">
+            <div className="text-3xl font-bold whitespace-nowrap tabular-nums text-foreground">
               {formatCurrency(finalTotal, currency)}
             </div>
             <p className="text-sm text-muted-foreground">Money wasted</p>
@@ -199,7 +204,7 @@ export function SummaryStep({
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowAllItems(!showAllItems)}
-                    className="text-muted-foreground hover:text-foreground"
+                    className="-mr-2.5"
                   >
                     {showAllItems ?
                       "Show less"
@@ -249,17 +254,17 @@ export function SummaryStep({
           </>
         )}
 
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-8 flex flex-col-reverse justify-center gap-2 sm:flex-row">
           {controlToken && (
             <Button
-              variant={confirmDelete ? "destructive" : "outline"}
+              variant={confirmDelete ? "confirm" : "ghost"}
               onClick={handleDelete}
               onBlur={() => setConfirmDelete(false)}
             >
               {confirmDelete ? "Click again to delete" : "Delete meeting"}
             </Button>
           )}
-          <Button variant="special" asChild>
+          <Button asChild>
             <Link href="/">
               {readonly ? "Track your own meeting" : "Track New Meeting"}
             </Link>

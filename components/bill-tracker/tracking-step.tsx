@@ -12,7 +12,7 @@ import { getShareableLink } from "@/lib/utils";
 import { useMutation } from "convex/react";
 import { Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LiveTotal } from "./live-total";
 import { MeetingSettingsDropdown } from "./meeting-settings-dropdown";
@@ -47,6 +47,7 @@ export function TrackingStep({
   controlToken,
 }: TrackingStepProps) {
   const router = useRouter();
+  const nextItemRef = useRef<HTMLDivElement>(null);
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   // Convex mutations
@@ -114,7 +115,7 @@ export function TrackingStep({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(getShareableLink(meetingId));
-      toast.success("Link copied to clipboard!");
+      toast.success("Link copied to clipboard");
     } catch {
       toast.error("Failed to copy link");
     }
@@ -160,26 +161,30 @@ export function TrackingStep({
   };
 
   return (
-    <Card className="border-slate-200/70 bg-white/70 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/70">
+    <Card>
       <CardContent className="p-6 md:p-8">
         <div className="relative mb-6 flex items-start justify-center">
-          <div className="flex flex-col items-center">
-            <div className="mb-2 h-8 inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700 dark:bg-green-500/10 dark:text-green-400">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
+          <div className="flex min-w-0 flex-col items-center px-10 text-center">
+            <p className="mb-1 text-sm text-muted-foreground">
               {status === "tracking" ? "Meeting in progress" : "Meeting paused"}
-            </div>
-            <h1 className="text-2xl font-bold text-foreground">{name}</h1>
+            </p>
+            <h1 className="max-w-full text-2xl font-bold break-words text-foreground">{name}</h1>
           </div>
           {!readonly && (
-            <div className="absolute right-0 top-0 flex items-center gap-2">
-              <Button variant="outline" size="iconSm" onClick={handleCopyLink}>
+            <div className="absolute -right-2 top-0 flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={handleCopyLink}
+                aria-label="Copy link"
+              >
                 <Share2 className="h-4 w-4" />
               </Button>
             </div>
           )}
         </div>
 
-        <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
+        <div className="grid gap-6 md:grid-cols-[1.65fr_1fr]">
           <LiveTotal
             participants={participants}
             currency={currency}
@@ -198,9 +203,14 @@ export function TrackingStep({
             things={thingsInCurrency}
             total={rawTotal}
             currency={currency}
+            itemRef={nextItemRef}
           />
         </div>
-        <MilestoneList things={unlockedThings} currency={currency} />
+        <MilestoneList
+          things={unlockedThings}
+          currency={currency}
+          nextItemRef={nextItemRef}
+        />
       </CardContent>
     </Card>
   );
