@@ -25,10 +25,8 @@ import { WandSparkles } from "lucide-react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
-import { useRouter } from "next/navigation";
 
 export function SetupStep() {
-  const router = useRouter();
   const createMeeting = useMutation(api.meetings.create);
 
   const [name, setName] = useState<string>("");
@@ -53,8 +51,9 @@ export function SetupStep() {
       hourlyWage,
     });
 
-    // Redirect to meeting page with control token
-    router.push(`/meeting/${id}?token=${controlToken}`);
+    // Show the meeting without a server round trip, see HomeView
+    window.history.pushState(null, "", `/meeting/${id}?token=${controlToken}`);
+    window.scrollTo(0, 0);
   }
 
   if (isLoading) {

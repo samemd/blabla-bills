@@ -2,5 +2,9 @@
 // owner also the control token. Neither may reach the analytics provider.
 export function redactAnalyticsUrl(url: string): string {
   const { origin, pathname } = new URL(url);
-  return origin + pathname.replace(/^\/meeting\/[^/]+/, "/meeting/[id]");
+  return origin + redactAnalyticsPath(pathname);
+}
+
+export function redactAnalyticsPath(pathname: string): string {
+  return pathname.replace(/^\/meeting\/[^/]+/, "/meeting/[id]");
 }
